@@ -1,0 +1,23 @@
+# secrets
+config.json
+.env*
+# runtime state
+__pycache__/
+*.pyc
+workspaces/**/*.db
+workspaces/**/*.db-*
+.jarvis/
+backup/
+node_modules/
+.env
+.env.*
+*.pem
+*.key
+__pycache__/
+*.pyc
+.venv/
+venv/
+*.log
+*.bak
+config.json
+tools/shadow-colab/*.ipynb

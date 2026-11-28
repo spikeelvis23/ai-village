@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Apex Edge — Market Bets & Paper Trading</title>
+  <style>
+    :root { --bg:#090b12; --card:#121624; --line:#232b42; --cyan:#00d9f5; --gold:#e2c27f; --green:#7fd06a; --pink:#e83fa8; --txt:#e8ecf6; --mut:#8c96b3; }
+    * { box-sizing:border-box; font-family: ui-sans-serif, system-ui, sans-serif; }
+    body { margin:0; background:radial-gradient(circle at top right,#161c33,#090b12 60%); color:var(--txt); padding:18px; }
+    .top { display:flex; flex-wrap:wrap; gap:12px; align-items:center; justify-content:space-between; border-bottom:1px solid var(--line); padding-bottom:12px; margin-bottom:16px; }
+    .title { font-size:20px; font-weight:800; color:var(--cyan); letter-spacing:.5px; }
+    .pill { background:#182036; border:1px solid var(--line); padding:6px 12px; border-radius:999px; font-size:13px; }
+    .grid { display:grid; grid-template-columns: 2fr 1fr; gap:16px; }
+    @media (max-width:900px){ .grid{ grid-template-columns:1fr; } }
+    .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:14px; }
+    h2 { margin:0 0 10px; font-size:15px; color:var(--gold); text-transform:uppercase; letter-spacing:.8px; }
+    .mkt { border:1px solid var(--line); border-radius:10px; padding:10px; margin-bottom:10px; background:#0d101b; display:flex; justify-content:space-between; gap:12px; align-items:center; }
+    .btn { background:#1a243d; color:var(--txt); border:1px solid var(--cyan); padding:6px 10px; border-radius:8px; cursor:pointer; font-size:12px; font-weight:700; }
+    .btn:hover { background:var(--cyan); color:#05070d; }
+    .btn.gold { border-color:var(--gold); color:var(--gold); }
+    .btn.gold:hover { background:var(--gold); color:#05070d; }
+    input, select { width:100%; background:#0a0d16; color:var(--txt); border:1px solid var(--line); border-radius:8px; padding:8px; margin:6px 0 10px; }
+    .muted { color:var(--mut); font-size:12px; }
+    .out { white-space:pre-wrap; background:#090c14; border:1px solid var(--line); border-radius:8px; padding:10px; font-size:13px; line-height:1.45; max-height:360px; overflow:auto; }
+    a.back { color:var(--cyan); text-decoration:none; font-weight:700; font-size:13px; }
+  </style>
+</head>
+<body>
+  <div class="top">
+    <div>
+      <div class="title">APEX EDGE // MARKET BETS (PAPER TRADING)</div>
+      <div class="muted">Live public Polymarket odds + CoinGecko prices + Half-Kelly edge math + AI Trade Analyst</div>
+    </div>
+    <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+      <span id="crypto-strip" class="pill">Loading crypto…</span>
+      <span id="bankroll-pill" class="pill" style="border-color:var(--green);color:var(--green)">Bankroll: $1,000.00</span>
+      <a class="back pill" href="/">← Jarvis</a>
+      <a class="back pill" href="/city.html">3D City</a>
+    </div>
+  </div>
+
+  <div class="grid">
+    <div class="card">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
+        <h2 style="margin:0;">Top Live Prediction Markets (24h Vol)</h2>
+        <button class="btn" onclick="loadData()">Refresh Feeds</button>
+      </div>
+      <div id="markets-list" class="muted">Fetching live markets…</div>
+    </div>
+
+    <div style="display:flex;flex-direction:column;gap:14px;">
+      <div class="card">
+        <h2>Half-Kelly Edge & Paper Bet</h2>
+        <label class="muted">Selected Market / Ticker</label>
+        <input id="bet-mkt" placeholder="Click Analyze / Bet on any market">
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <div><label class="muted">Market YES %</label><input id="mkt-p" type="number" value="50" min="1" max="99"></div>
+          <div><label class="muted">Your Est. True %</label><input id="true-p" type="number" value="60" min="1" max="99"></div>
+        </div>
+        <div id="kelly-out" class="muted" style="margin-bottom:8px;">Edge: +10.0% · Suggested Half-Kelly: $100.00</div>
+        <div style="display:grid;grid-template-columns:1fr 1fr;gap:8px;">
+          <select id="bet-side"><option value="YES">YES</option><option value="NO">NO</option></select>
+          <input id="bet-stake" type="number" value="25" min="1">
+        </div>
+        <div style="display:flex;gap:8px;">
+          <button class="btn" style="flex:1;" onclick="placeBet()">Place Paper Bet</button>
+          <button class="btn gold" style="flex:1;" onclick="analyzeSelected()">AI Trade Analyst</button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h2>AI Trade-Skill Analysis</h2>
+        <div id="ai-out" class="out">Pick a market or enter a ticker/thesis above and click "AI Trade Analyst".</div>
+      </div>
+
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center;"><h2 style="margin:0;">Paper Bet Ledger</h2><button class="btn" onclick="exportCsv()">Export CSV</button></div><div id="win-rate" class="muted" style="margin:6px 0;">Win Rate: —</div>
+        <div id="bets-list" class="muted">No paper bets placed yet.</div>
+      </div>
+    </div>
+  </div>
+
+<script>
+let bankroll = 1000;
+function calcKelly(){
+  const mp = Math.min(99, Math.max(1, +document.getElementById('mkt-p').value || 50)) / 100;
+  const tp = Math.min(99, Math.max(1, +document.getElementById('true-p').value || 50)) / 100;
+  const edge = (tp - mp) * 100;
+  const b = (1 - mp) / mp;
+  const kelly = Math.max(0, ((b * tp - (1 - tp)) / b) * 0.5);
+  const sug = Math.round(bankroll * Math.min(0.15, kelly) * 100) / 100;
+  document.getElementById('kelly-out').textContent = `Edge: ${edge >= 0 ? '+' : ''}${edge.toFixed(1)}% · Half-Kelly Size: $${sug.toFixed(2)}`;
+}
+document.getElementById('mkt-p').oninput = calcKelly;
+document.getElementById('true-p').oninput = calcKelly;
+
+function pickMarket(q, yes){
+  document.getElementById('bet-mkt').value = q;
+  document.getElementById('mkt-p').value = yes;
+  document.getElementById('true-p').value = Math.min(95, Math.round(yes + 6));
+  calcKelly();
+}
+
+async function loadData(){
+  const d = await (await fetch('/api/apps/market-bets/data')).json();
+  const c = d.crypto || {};
+  const strip = ['bitcoin','ethereum','solana'].filter(k => c[k]).map(k => `${k.slice(0,3).toUpperCase()} $${Number(c[k].usd).toLocaleString()}`).join(' · ');
+  document.getElementById('crypto-strip').textContent = strip || 'Crypto feed standby';
+  bankroll = Number(d.portfolio?.bankroll ?? 1000);
+  document.getElementById('bankroll-pill').textContent = `Bankroll: $${bankroll.toFixed(2)}`;
+  calcKelly();
+
+  const ml = document.getElementById('markets-list');
+  if(!d.markets?.length){ ml.textContent = 'No live Polymarket feed right now (you can still type any ticker/question on the right).'; }
+  else {
+    ml.innerHTML = '';
+    d.markets.forEach(m => {
+      const row = document.createElement('div'); row.className = 'mkt';
+      const left = document.createElement('div');
+      left.innerHTML = `<div style="font-weight:700;font-size:13px;">${m.question}</div><div class="muted">YES ${m.yes_prob}% · NO ${m.no_prob}% · 24h Vol $${Number(m.volume24h).toLocaleString()}</div>`;
+      const btn = document.createElement('button'); btn.className = 'btn'; btn.textContent = 'Select';
+      btn.onclick = () => pickMarket(m.question, m.yes_prob);
+      row.append(left, btn); ml.appendChild(row);
+    });
+  }
+  renderBets(d.portfolio?.bets || []);
+}
+
+let lastBets=[];
+function renderBets(bets){
+  lastBets=bets||[]; const el=document.getElementById('bets-list');
+  const settled=lastBets.filter(b=>!String(b.status).includes('OPEN')), wins=settled.filter(b=>String(b.status).startsWith('WON')).length;
+  document.getElementById('win-rate').textContent=settled.length?`Win Rate: ${Math.round(wins/settled.length*100)}% (${wins}/${settled.length} settled)`:'Win Rate: — (settle bets below)';
+  if(!lastBets.length){ el.textContent='No paper bets placed yet.'; return; }
+  el.innerHTML=lastBets.slice(0,8).map(b=>`<div style="border-bottom:1px solid var(--line);padding:6px 0;font-size:12px;"><b>${b.side}</b> $${b.stake} @ ${b.prob}% — ${b.market} <span class="muted">(${b.status})</span> ${String(b.status).includes('OPEN')?`<button class="btn" style="padding:2px 6px;font-size:10px;" onclick="settleBet(${b.id},'WON')">Won</button> <button class="btn" style="padding:2px 6px;font-size:10px;border-color:var(--pink);color:var(--pink)" onclick="settleBet(${b.id},'LOST')">Lost</button>`:''}</div>`).join('');
+}
+async function settleBet(id,outcome){const r=await(await fetch('/api/apps/market-bets/settle',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({id,outcome})})).json();if(r.ok){bankroll=r.portfolio.bankroll;document.getElementById('bankroll-pill').textContent=`Bankroll: $${bankroll.toFixed(2)}`;renderBets(r.portfolio.bets);}}
+function exportCsv(){if(!lastBets.length)return alert('No bets to export.');const rows=[['Date','Market','Side','Prob','Stake','Status'],...lastBets.map(b=>[b.ts,`"${String(b.market).replace(/"/g,'""')}"`,b.side,b.prob,b.stake,b.status])];const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='paper_bets.csv';a.click();}
+
+async function placeBet(){
+  const market = document.getElementById('bet-mkt').value.trim();
+  if(!market) return alert('Select or enter a market first.');
+  const r = await (await fetch('/api/apps/market-bets/bet', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ market, side: document.getElementById('bet-side').value, prob: +document.getElementById('mkt-p').value, stake: +document.getElementById('bet-stake').value })
+  })).json();
+  if(r.ok){ bankroll = r.portfolio.bankroll; document.getElementById('bankroll-pill').textContent = `Bankroll: $${bankroll.toFixed(2)}`; renderBets(r.portfolio.bets); }
+}
+
+async function analyzeSelected(){
+  const m = document.getElementById('bet-mkt').value.trim();
+  if(!m) return alert('Click Select on a market on the left (or type a real event) first.');
+  const out = document.getElementById('ai-out');
+  out.textContent = 'Fetching live news + running Kira Quant analysis…';
+  const r = await (await fetch('/api/apps/market-bets/analyze', {
+    method:'POST', headers:{'Content-Type':'application/json'},
+    body: JSON.stringify({ market: m, market_prob: +document.getElementById('mkt-p').value, true_prob: +document.getElementById('true-p').value, bankroll })
+  })).json();
+  out.textContent = r.analysis || r.error || 'No analysis returned.';
+}
+
+loadData();
+</script>
+</body>
+</html>

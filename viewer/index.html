@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Jarvis · Neural Core</title>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;700&family=Orbitron:wght@600;800&display=swap" rel="stylesheet" />
+  <style>
+    /* Front page: Jarvis over a living galaxy. Layers (back to front): three.js galaxy (#galaxy3d, js/galaxy3d.js; the photo + twinkle canvas are the no-WebGL fallback), 3D neural core graph, Jarvis UI. */
+    :root {
+      --bg:#07080d; --glass:rgba(13,15,24,.62); --glass-strong:rgba(17,17,22,.86); --line:rgba(226,194,127,.18);
+      --gold:#e2c27f; --cyan:#00d9f5; --mag:#e83fa8; --grn:#7fd06a; --txt:#edebe6; --mut:#8c8a93;
+      --sans:"Inter",system-ui,sans-serif; --mono:"JetBrains Mono",monospace; --hud:"Orbitron",sans-serif;
+    }
+    * { box-sizing:border-box; }
+    html,body { margin:0; height:100%; overflow:hidden; background:var(--bg); color:var(--txt); font-family:var(--sans); }
+
+    .sky { position:fixed; inset:-12%; z-index:0; pointer-events:none; background:radial-gradient(ellipse at 30% 40%, rgba(84,44,117,.55), transparent 55%), radial-gradient(ellipse at 75% 65%, rgba(0,217,245,.18), transparent 50%), var(--bg); animation:drift 140s ease-in-out infinite; will-change:transform; }
+    @keyframes drift { 0% { transform:scale(1) rotate(0deg) translate(0,0); } 33% { transform:scale(1.08) rotate(2.5deg) translate(-2%,1%); } 66% { transform:scale(1.04) rotate(-2deg) translate(2%,-1.5%); } 100% { transform:scale(1) rotate(0deg) translate(0,0); } }
+    .vignette { position:fixed; inset:0; z-index:1; pointer-events:none; background:radial-gradient(ellipse at 50% 45%, rgba(7,8,13,0) 35%, rgba(7,8,13,.55) 75%, rgba(7,8,13,.9)); }
+    #stars { position:fixed; inset:0; z-index:2; pointer-events:none; }
+    #galaxy3d { position:fixed; inset:0; z-index:0; width:100%; height:100%; display:block; pointer-events:none; }
+    body.g3d .sky, body.g3d #stars { display:none; }
+    #graph { position:fixed; inset:0; z-index:3; }
+    body::after { content:''; position:fixed; inset:0; pointer-events:none; z-index:4; background:repeating-linear-gradient(0deg, rgba(0,217,245,.022) 0 1px, transparent 1px 3px); }
+
+    .ui { position:fixed; inset:0; z-index:5; pointer-events:none; display:flex; flex-direction:column; transition:opacity .3s; }
+    .ui > * { pointer-events:auto; }
+    body.galaxy-only .ui .hide-in-galaxy { opacity:0; pointer-events:none; }
+
+    .top { display:flex; align-items:center; justify-content:space-between; gap:10px; padding:14px 18px; flex-wrap:wrap; pointer-events:none; }
+    .top > * { pointer-events:auto; }
+    .brand { display:flex; align-items:center; gap:10px; }
+    .brand b { font-family:var(--hud); font-size:16px; letter-spacing:2px; color:var(--cyan); text-shadow:0 0 14px rgba(0,217,245,.6); }
+    .row { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+    .badge { font:600 11px var(--mono); padding:4px 10px; border-radius:99px; background:rgba(7,8,13,.55); border:1px solid var(--line); color:var(--mut); backdrop-filter:blur(10px); }
+    .badge.gold { color:var(--gold); }
+    .badge.live { color:#fff; background:#be123c; border-color:transparent; }
+    .btn { padding:7px 12px; border-radius:999px; border:1px solid var(--line); background:rgba(7,8,13,.55); color:var(--txt); font:600 12px var(--sans); cursor:pointer; text-decoration:none; display:inline-flex; align-items:center; gap:6px; backdrop-filter:blur(10px); transition:.15s; }
+    .btn:hover { background:rgba(255,255,255,.12); }
+    .btn.gold { background:var(--gold); color:#111; border-color:transparent; }
+    .btn.cyan { background:var(--cyan); color:#071016; border-color:transparent; }
+    .btn.rec { background:#ec4899; color:#fff; border-color:transparent; box-shadow:0 0 18px rgba(236,72,153,.55); }
+    .btn.sm { padding:5px 10px; font-size:11px; }
+
+    .spacer { flex:1; pointer-events:none; }
+    .dock { width:min(780px, calc(100vw - 32px)); margin:0 auto 16px; display:flex; flex-direction:column; gap:10px; }
+    .stream { max-height:38vh; overflow-y:auto; display:flex; flex-direction:column; gap:10px; padding:4px; scrollbar-width:thin; mask-image:linear-gradient(to bottom, transparent, #000 28px); }
+    .msg { padding:11px 14px; border-radius:14px; font-size:14px; line-height:1.55; white-space:pre-wrap; max-width:86%; backdrop-filter:blur(14px); }
+    .msg.u { align-self:flex-end; background:rgba(30,41,59,.82); border:1px solid rgba(56,189,248,.3); border-bottom-right-radius:4px; }
+    .msg.j { align-self:flex-start; background:var(--glass-strong); border:1px solid var(--line); border-bottom-left-radius:4px; }
+    .msg-tag { font:700 10px var(--hud); letter-spacing:1px; color:var(--gold); margin-bottom:4px; text-transform:uppercase; }
+    .stage { padding:14px; border-radius:16px; background:var(--glass-strong); border:1px solid rgba(0,217,245,.35); backdrop-filter:blur(14px); }
+    .composer { display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:999px; background:rgba(17,17,22,.88); border:1px solid rgba(226,194,127,.25); box-shadow:0 10px 30px rgba(0,0,0,.5); backdrop-filter:blur(18px); }
+    .composer input { flex:1; background:transparent; border:none; outline:none; color:var(--txt); font:14px var(--sans); padding:6px; min-width:80px; }
+    .img-grid { display:grid; grid-template-columns:repeat(auto-fill,minmax(100px,1fr)); gap:8px; margin:10px 0; }
+    .img-grid img { width:100%; height:84px; object-fit:cover; border-radius:8px; border:1px solid var(--line); cursor:pointer; }
+
+    .modal-bg { position:fixed; inset:0; background:rgba(5,6,10,.72); backdrop-filter:blur(6px); z-index:30; display:flex; align-items:center; justify-content:center; padding:16px; }
+    .modal { width:min(540px,100%); max-height:85vh; overflow-y:auto; background:#131621; border:1px solid rgba(255,255,255,.14); border-radius:16px; padding:18px; box-shadow:0 20px 50px rgba(0,0,0,.6); }
+    .item { padding:10px; border-radius:10px; background:rgba(20,23,36,.82); border:1px solid rgba(255,255,255,.09); font-size:12px; margin-bottom:8px; }
+    input.fld,select.fld { width:100%; padding:8px 10px; border-radius:8px; background:#0d0f17; border:1px solid rgba(255,255,255,.09); color:var(--txt); font:13px var(--sans); margin:4px 0 8px; }
+    .hidden { display:none !important; }
+    @media (max-width:640px) { .composer { border-radius:18px; flex-wrap:wrap; } .composer input { flex-basis:100%; order:-1; } }
+    @media (prefers-reduced-motion: reduce) { .sky { animation:none; } }
+
+    /* Video sky: Spike's 3 galaxy clips crossfade on an endless loop under the three.js galaxy. */
+    .vsky { position:fixed; inset:0; z-index:-1; pointer-events:none; overflow:hidden; background:var(--bg); }
+    .vsky video { position:absolute; inset:-2%; width:104%; height:104%; object-fit:cover; opacity:0; transition:opacity .8s ease; filter:saturate(1.15) contrast(1.05) brightness(.78); }
+    .vsky video.on { opacity:1; }
+    body.vid #galaxy3d { mix-blend-mode:screen; opacity:.85; }
+    body.vid .sky { display:none; }
+    body.vid #stars { mix-blend-mode:screen; }
+
+    /* Sound bar */
+    .snd { display:inline-flex; align-items:center; gap:2px; padding:3px 4px; border-radius:999px; background:rgba(7,8,13,.55); border:1px solid var(--line); backdrop-filter:blur(10px); }
+    .snd button { width:26px; height:26px; border-radius:50%; border:none; background:transparent; color:var(--txt); cursor:pointer; font-size:13px; display:grid; place-items:center; }
+    .snd button:hover { background:rgba(255,255,255,.12); }
+    .snd.duck { border-color:rgba(232,63,168,.6); }
+    #theme-sel { max-width:170px; appearance:none; -webkit-appearance:none; padding-right:12px; }
+    #theme-sel option { background:#131621; color:var(--txt); }
+    @media (max-width:640px) { #theme-sel { max-width:110px; } }
+
+  </style>
+</head>
+<body>
+  <div class="vsky" aria-hidden="true"><video id="vA" muted playsinline preload="auto"></video><video id="vB" muted playsinline preload="auto"></video></div>
+  <div class="sky" aria-hidden="true"></div><canvas id="galaxy3d" aria-hidden="true"></canvas><div class="vignette" aria-hidden="true"></div>
+  <canvas id="stars"></canvas><div id="graph"></div>
+
+  <div id="star-card" class="modal hidden" style="position:fixed;top:64px;left:18px;width:min(360px,calc(100vw - 36px));z-index:21;"><div style="display:flex;justify-content:space-between;margin-bottom:6px;"><b id="sc-t" style="color:var(--cyan);font-family:var(--hud);font-size:13px;"></b><button class="btn sm" onclick="document.getElementById('star-card').classList.add('hidden')">✕</button></div><div id="sc-m" style="font-size:11px;color:var(--gold);margin-bottom:6px;"></div><div id="sc-b" style="font-size:12px;line-height:1.5;max-height:150px;overflow-y:auto;white-space:pre-wrap;"></div></div>
+
+  <div class="ui">
+    <header class="top">
+      <div class="brand">
+        <b>⚡ JARVIS</b>
+        <span id="brain-chip" class="badge gold">BRAIN: …</span>
+        <span id="counts" class="badge">0 notes</span>
+        <span id="ships" class="badge" title="Starships = your connected agents. Flying = doing real work now; docked = idle">🚀 0 in flight</span>
+        <span id="screen-live" class="badge live hidden">● SCREEN LIVE</span>
+      </div>
+      <nav class="row">
+        <select id="theme-sel" class="btn sm" title="Background theme" aria-label="Background theme"></select>
+        <span id="music-bar"></span>
+        <div class="snd" id="snd" title="Galaxy video"><button id="snd-mute" type="button" aria-label="Galaxy video sound on or off">🔇</button><button id="snd-play" type="button" aria-label="Pause galaxy video">🎬</button></div>
+        <a class="btn sm gold" href="/dashboard">▦ Dashboard</a>
+        <a class="btn sm" href="/village">🏘️ Village</a>
+        <a class="btn sm" href="/city.html">🌃 3D City</a>
+        <button class="btn sm" onclick="cyclePalette()" title="Switch galaxy colors">🎨</button>
+        <button id="gq-btn" class="btn sm" onclick="window.Galaxy3D&&Galaxy3D.toggleQuality()" title="Galaxy quality">⚡ Fast</button>
+        <button class="btn sm" onclick="toggleGalaxyOnly()" title="Hide chat, just the galaxy">🌌</button>
+        <button class="btn sm" onclick="openModal()" title="Setup">⚙️</button>
+      </nav>
+    </header>
+    <div class="spacer"></div>
+    <div class="dock hide-in-galaxy">
+      <div id="stage" class="stage hidden"></div>
+      <div id="chat-log" class="stream"></div>
+      <form id="cform" class="composer">
+        <button id="mic-btn" class="btn gold" type="button">🎙️ Talk</button>
+        <input id="q" placeholder="Ask Jarvis anything — research, Maps, schedule, or delegate to your crew…" autocomplete="off" />
+        <span id="v-status" class="badge">idle</span>
+        <button class="btn sm" type="button" onclick="JarvisVoice.stopSpeaking()" title="Stop Jarvis talking">⏹</button>
+        <button id="mute-btn" class="btn sm" type="button" onclick="toggleMute()" title="Mute">🔊</button>
+        <button id="scr-btn" class="btn sm" type="button" title="Share screen so Jarvis can see it">🖥️</button>
+        <button class="btn cyan" type="submit">Send</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Shadow panel: isolated worker. Text typed here goes ONLY to /api/shadow/task; replies are shown here only (never spoken, never sent to Gemini/Claude, never saved to town.db or notes). -->
+  <div id="shadow-bg" class="modal-bg hidden" onclick="if(event.target===this)closeShadow()">
+    <div class="modal" role="dialog" aria-label="Shadow worker">
+      <div class="row" style="justify-content:space-between;align-items:center;"><b style="font-family:var(--hud);letter-spacing:2px;color:#b48cff;">🜏 SHADOW</b><button class="btn sm" onclick="closeShadow()" aria-label="Close Shadow">✕</button></div>
+      <div id="shadow-status" style="font-size:12px;margin:6px 0 10px;color:#9aa0b4;"></div>
+      <div id="shadow-log" style="max-height:42vh;overflow-y:auto;font-size:13px;line-height:1.45;display:flex;flex-direction:column;gap:8px;"></div>
+      <div class="row" style="margin-top:10px;gap:8px;"><input id="shadow-in" class="fld" style="flex:1;" placeholder="Task for Shadow (stays isolated)" onkeydown="if(event.key==='Enter')sendShadow()" /><button class="btn gold" onclick="sendShadow()">Send</button></div>
+      <div style="font-size:11px;color:#6f7488;margin-top:8px;">Isolated: files and Python are locked inside workspaces/shadow/. Nothing here reaches Jarvis's cloud brains, the town or your notes.</div>
+    </div>
+  </div>
+  <div id="modal-bg" class="modal-bg hidden" onclick="if(event.target===this)closeModal()">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+        <b style="color:var(--gold);font-size:15px;">Settings & Phone Alerts</b>
+        <button class="btn sm" onclick="closeModal()">✕ Close</button>
+      </div>
+      <div class="item">
+        <b style="color:var(--cyan);">📲 Phone Alerts (ntfy.sh)</b>
+        <input id="c-ntfy" class="fld" placeholder="Secret topic (e.g. spike-jarvis-8842)" />
+        <button class="btn sm" onclick="testPhone()">Send Test Alert</button>
+      </div>
+      <div class="item">
+        <label>Provider <select id="c-prov" class="fld"><option value="gemini">Google AI Studio ($0)</option><option value="groq">Groq ($0)</option><option value="openrouter">OpenRouter ($0)</option></select></label>
+        <label>Chat Model <input id="c-mod" class="fld" /></label>
+        <label>Vision Model <input id="c-vmod" class="fld" /></label>
+        <label>Main API Key <input id="c-key" type="password" class="fld" placeholder="Leave blank to keep saved key" /></label>
+        <label>Colab / Venice Shadow URL <input id="c-sb" class="fld" placeholder="https://….trycloudflare.com/v1" /></label>
+        <label>Shadow token <input id="c-sk" type="password" class="fld" placeholder="Leave blank to keep saved token" autocomplete="off" /></label>
+        <label>Shadow model <input id="c-sm" class="fld" placeholder="qwen2.5:7b-instruct" /></label>
+        <div class="row"><button class="btn gold" onclick="saveCfg()">Save Settings</button><button class="btn" onclick="testLanes()">Test Lanes</button></div>
+        <div id="c-msg" style="font-size:12px;color:var(--cyan);margin-top:8px;"></div>
+      </div>
+    </div>
+  </div>
+  <video id="svid" autoplay muted playsinline style="display:none;"></video><canvas id="scanv" style="display:none;"></canvas>
+
+  <script src="https://cdn.jsdelivr.net/npm/3d-force-graph@1.80.2/dist/3d-force-graph.min.js"></script>
+  <script src="/viewer/graph-data.js"></script>
+  <script src="/js/voice.js"></script>
+  <!-- three.js must load AFTER 3d-force-graph: that library adopts window.THREE if it already exists. -->
+  <script src="/lib/three.bundle.js"></script>
+  <script src="/js/blackhole.js"></script>
+  <script src="/js/galaxy3d.js"></script>
+  <script src="/js/neural-objects.js"></script>
+  <script src="/js/music-bar.js"></script>
+  <script src="/js/video-sky.js"></script>
+  <script>
+    const PALETTES=[
+      {name:'Cyber Dusk',cols:['#00d9f5','#e83fa8','#e2c27f','#a874de','#7fd06a','#a95032']},
+      {name:'Blandsheep',cols:['#7fd06a','#e2c27f','#e83fa8','#00d9f5','#f1f5f9','#a95032']},
+      {name:'Overdrive',cols:['#22d3ee','#c084fc','#f472b6','#facc15','#34d399','#38bdf8']}
+    ];
+    let palIdx=0; const pal=()=>PALETTES[palIdx].cols;
+    const gCol=g=>pal()[[...new Set(GRAPH.nodes.map(n=>n.group))].indexOf(g)%pal().length];
+
+    // Twinkling stars drawn over the drifting galaxy photo (transparent canvas).
+    const sc=document.getElementById('stars'),sctx=sc.getContext('2d');
+    const resizeStars=()=>{sc.width=innerWidth;sc.height=innerHeight;}; resizeStars(); addEventListener('resize',resizeStars);
+    function drawStars(t){
+      const w=sc.width,h=sc.height; sctx.clearRect(0,0,w,h);
+      for(let i=0;i<180;i++){
+        sctx.globalAlpha=0.15+0.7*Math.abs(Math.sin(t/900+i));
+        sctx.fillStyle=i%7===0?pal()[0]:i%11===0?pal()[1]:'#fff';
+        const x=((Math.sin(i*99.1)*0.5+0.5)*w+t*0.004*(1+i%3))%w, y=(Math.cos(i*73.7)*0.5+0.5)*h, s=i%13===0?2:1;
+        sctx.fillRect(x,y,s,s);
+      }
+      sctx.globalAlpha=1;
+    }
+
+    // 3D neural core: your notes as stars, slowly orbiting.
+    const nbrs=new Map(),rebuildNbrs=()=>{nbrs.clear();GRAPH.nodes.forEach(n=>nbrs.set(n.id,new Set([n.id])));GRAPH.links.forEach(l=>{const s=l.source.id??l.source,t=l.target.id??l.target;nbrs.get(s)?.add(t);nbrs.get(t)?.add(s);});};rebuildNbrs();
+    let hl=new Set(),orbit=true; const updCounts=()=>document.getElementById('counts').textContent=`${GRAPH.nodes.length} notes`; updCounts();
+    // Neural network layer (notes/galaxy-neural-network-spec.md): folders = burning stars, big files = giants/planets,
+    // small files = asteroids, finished deliverables = cargo beacons. Stars/beacons live outside GRAPH so its indexes never shift.
+    // 3d-force-graph renders with its own bundled three.js r186; objects built from a different version break its renderer.
+    // So the neural objects are built from the same release (r186), loaded once from the CDN. Until it arrives, plain spheres show.
+    let FG3=null;import('https://cdn.jsdelivr.net/npm/three@0.186.0/build/three.module.js').then(m=>{FG3=m;try{Graph.lights([new m.AmbientLight(0xffffff,0.25)]);}catch(e){}Graph.nodeThreeObject(nodeObj);syncShips();}).catch(()=>{});
+    const NO=window.NeuralObjects, T3=()=>FG3;
+    const kindOf=n=>{const b=n.bytes||0;return b>20000?'giant':b>1500?'planet':'asteroid';};
+    let STARS=[],FOLDER_LINKS=[],BEACONS=[];
+    const rebuildStars=()=>{const gs=[...new Set(GRAPH.nodes.map(n=>n.group))];const old=new Map(STARS.map(s=>[s.id,s]));STARS=gs.map(g=>old.get('star:'+g)||{id:'star:'+g,star:true,group:g,title:`${g} folder`});FOLDER_LINKS=GRAPH.nodes.map(n=>({source:'star:'+n.group,target:n.id,folder:true}));};
+    // Home planet Nyota: every ship launches from and returns to it. Click it (or zoom right into it) to land in the city.
+    const HOME={id:'home',home:true,group:'home',title:'Nyota · Home planet'};
+    // Drag any star/planet out of the way: it stays where you drop it (remembered in this browser). Right-click to let it float again.
+    const PIN_KEY='galaxyPins.v1';let PINS={};try{PINS=JSON.parse(localStorage.getItem(PIN_KEY))||{};}catch(e){}
+    const savePins=()=>{const o={};Graph.graphData().nodes.forEach(n=>{if(n.fx!==undefined)o[n.id]=[n.fx,n.fy,n.fz];});PINS=o;try{localStorage.setItem(PIN_KEY,JSON.stringify(o));}catch(e){}};
+    const applyPins=ns=>{ns.forEach(n=>{const q=PINS[n.id];if(q&&n.fx===undefined){[n.fx,n.fy,n.fz]=q;}});return ns;};
+    const gdata=()=>{rebuildStars();return{nodes:applyPins([...GRAPH.nodes,...STARS,...BEACONS,HOME]),links:[...GRAPH.links,...FOLDER_LINKS,{source:'home',target:'star:root',folder:true},...BEACONS.map(b=>({source:'star:root',target:b.id,folder:true}))]};};
+    const BIG=1.6;const nodeObj=n=>{const T=T3();if(!NO||!T)return null;const c=gCol(n.group);const o=n.home?(NO.home?NO.home(T):NO.planet(T,'#00d9f5','planet',7)):n.star?NO.star(T,c,n.group==='root'?1.4:1):n.beacon?NO.beacon(T,'#e2c27f'):NO.planet(T,c,kindOf(n),Number(n.id)||0);o.userData.base=BIG;o.scale.setScalar(BIG);return o;};
+    const isF=l=>l.folder;
+    const Graph=ForceGraph3D()(document.getElementById('graph')).backgroundColor('rgba(0,0,0,0)').graphData(gdata())
+      .nodeThreeObject(nodeObj)
+      .nodeResolution(18).nodeLabel(n=>n.home?'🏠 Nyota · home planet · click to land in the city':n.star?`☀️ ${esc(n.group)} folder`:n.beacon?`📦 ${esc(n.deliv.actor)} · ${esc(n.deliv.title)}`:`${n.title||n.label} [${n.group}] · ${kindOf(n)}${n.bytes?' · '+(n.bytes/1024).toFixed(1)+' KB':''}`)
+      .nodeColor(n=>hl.size&&!hl.has(n.id)?'#1e293b':(hl.has(n.id)?'#ffffff':gCol(n.group)))
+      .nodeVal(n=>hl.has(n.id)?8:3.2)
+      .linkColor(l=>isF(l)?(hl.has(l.source.id??l.source)?'rgba(255,190,90,0.35)':'rgba(255,170,80,0.08)'):(hl.has(l.source.id??l.source)&&hl.has(l.target.id??l.target))?pal()[0]:'rgba(226,194,127,0.25)')
+      .linkWidth(l=>isF(l)?0.4:(hl.has(l.source.id??l.source)&&hl.has(l.target.id??l.target))?2.2:0.9)
+      .linkDirectionalParticles(l=>isF(l)?0:3).linkDirectionalParticleSpeed(0.006).linkDirectionalParticleWidth(2.4)
+      .linkDirectionalParticleColor(l=>((l.source.id??l.source)%2)?pal()[0]:pal()[1])
+      .onBackgroundClick(()=>{hl=new Set();recolor();orbit=true;document.getElementById('star-card').classList.add('hidden');})
+      .enableNodeDrag(true).onNodeDrag(()=>{orbit=false;}).onNodeDragEnd(n=>{n.fx=n.x;n.fy=n.y;n.fz=n.z;savePins();}).onNodeRightClick(n=>{n.fx=n.fy=n.fz=undefined;savePins();Graph.d3ReheatSimulation();addMsg('j',`${n.title||n.label||n.id} is floating free again.`,'HUD');})
+      .onNodeClick(n=>{if(n.home){goHome();return;}if(n.beacon){flyTo(n);renderCard({type:'deliverable',actor:n.deliv.actor,title:n.deliv.title,body:n.deliv.body,images:n.deliv.images||[]});return;}if(n.star){orbit=false;hl=new Set([n.id,...GRAPH.nodes.filter(x=>x.group===n.group).map(x=>x.id)]);recolor();flyTo(n);document.getElementById('sc-t').textContent=`☀️ ${n.group} folder`;document.getElementById('sc-m').textContent=`${hl.size-1} files in this star system`;document.getElementById('sc-b').textContent=GRAPH.nodes.filter(x=>x.group===n.group).map(x=>`${kindOf(x)==='giant'?'🪐':kindOf(x)==='planet'?'🌍':'☄️'} ${x.title||x.label}`).join('\n');document.getElementById('star-card').classList.remove('hidden');return;}orbit=false;hl=new Set(nbrs.get(n.id)||[n.id]);recolor();flyTo(n);document.getElementById('sc-t').textContent=n.title||n.label;document.getElementById('sc-m').textContent=`${n.group} · ${n.path}`;document.getElementById('sc-b').textContent=n.excerpt;document.getElementById('star-card').classList.remove('hidden');});
+    const recolor=()=>{neuralTint();return Graph.nodeColor(Graph.nodeColor()).nodeVal(Graph.nodeVal()).linkColor(Graph.linkColor()).linkWidth(Graph.linkWidth()).linkDirectionalParticleColor(Graph.linkDirectionalParticleColor());};
+    // Palette + selection tint for the custom neural objects.
+    function neuralTint(){if(!NO)return;Graph.graphData().nodes.forEach(n=>{const o=n.__threeObj;if(!o)return;if(!n.beacon)NO.setColor(o,gCol(n.group));NO.highlight(o,hl.has(n.id));});}
+    // Starships = REAL agents. Connected + idle = parked in orbit by Jarvis's star, labeled 'idle'.
+    // Connected + working = flies through your files, labeled with its real task. Not connected = no ship (NOTES.md honesty rule).
+    const SHIP_COL={spike:'#e83fa8',sammie:'#a874de',malik:'#a95032',claudy:'#00d9f5',moneybagyo:'#7fd06a',scouty:'#c084fc'};
+    const ships=new Map();
+    function tagSprite(T,text,color){const c=document.createElement('canvas');c.width=512;c.height=64;const g=c.getContext('2d');g.font='700 26px "JetBrains Mono",monospace';g.textBaseline='middle';const w=Math.min(500,g.measureText(text).width+28);g.fillStyle='rgba(7,8,13,.78)';g.strokeStyle=color;g.lineWidth=2;g.beginPath();g.roundRect((512-w)/2,8,w,48,12);g.fill();g.stroke();g.fillStyle='#edebe6';g.textAlign='center';g.fillText(text,256,33);const sp=new T.Sprite(new T.SpriteMaterial({map:new T.CanvasTexture(c),transparent:true,depthWrite:false}));sp.scale.set(32,4,1);sp.position.y=5;return sp;}
+    function dropShip(id){const s=ships.get(id);if(!s)return;Graph.scene().remove(s.obj);Graph.scene().remove(s.obj.userData.trailObject);ships.delete(id);}
+    let leaving=false;function goHome(){if(leaving)return;leaving=true;orbit=false;flyTo(HOME);addMsg('j','Landing on Nyota, sir. Welcome home.','Jarvis');setTimeout(()=>{location.href='/city.html';},1500);}
+    const homePos=()=>HOME.x!==undefined?HOME:{x:0,y:0,z:0};
+    function pickTarget(){const ns=GRAPH.nodes.filter(n=>n.x!==undefined);return ns[Math.floor(Math.random()*ns.length)];}
+    async function syncShips(){
+      const T=T3();if(!NO||!T)return;
+      try{const d=await(await fetch('/village/state')).json();const live=new Set();
+        (d.villagers||[]).forEach((v,vi)=>{if(v.connected!==true)return;live.add(v.id);
+          const working=v.status==='working';let s=ships.get(v.id);const label=working?`${v.name} · ${(v.task||'working').slice(0,34)}`:`${v.name} · ${v.status}`;
+          if(s&&s.label!==label){dropShip(v.id);s=null;}
+          if(!s){const obj=NO.ship(T,SHIP_COL[v.id]||'#00d9f5');const core=homePos();obj.position.set(core.x||0,core.y||0,core.z||0);obj.add(tagSprite(T,label,SHIP_COL[v.id]||'#00d9f5'));Graph.scene().add(obj);Graph.scene().add(obj.userData.trailObject);obj.scale.setScalar(BIG);obj.userData.setThrust&&obj.userData.setThrust(working?1:0.25);if(working&&NO.warp){try{Graph.scene().add(NO.warp(T,obj.position.clone(),SHIP_COL[v.id]||'#00d9f5'));}catch(e){}}s={obj,label,working,slot:vi,to:working?pickTarget():null};ships.set(v.id,s);}
+        });
+        [...ships.keys()].forEach(id=>{if(!live.has(id))dropShip(id);});
+      }catch(e){}
+      const el=document.getElementById('ships');if(el){const f=[...ships.values()].filter(s=>s.working).length;el.textContent=`🚀 ${f} in flight · ${ships.size-f} docked`;}
+    }
+    let lastShipT=0;
+    function flyShips(t){const dt=Math.min(0.05,(t-lastShipT)/1000||0);lastShipT=t;ships.forEach(s=>{if(!s.working){const c=homePos(),a=t/9000+s.slot*Math.PI/3,R=30+s.slot*4,p=s.obj.position;p.set((c.x||0)+R*Math.cos(a),(c.y||0)+6*Math.sin(a*2+s.slot),(c.z||0)+R*Math.sin(a));s.obj.lookAt((c.x||0)+R*Math.cos(a+0.1),p.y,(c.z||0)+R*Math.sin(a+0.1));return;}if(!s.to||s.to.x===undefined){s.to=pickTarget();return;}const p=s.obj.position,dx=s.to.x-p.x,dy=s.to.y-p.y,dz=s.to.z-p.z,dist=Math.hypot(dx,dy,dz);if(dist<12){s.to=(s.to===HOME)?pickTarget():HOME;return;}const k=Math.min(1,55*dt/dist);p.x+=dx*k;p.y+=dy*k;p.z+=dz*k;s.obj.lookAt(s.to.x,s.to.y,s.to.z);s.obj.userData.pushTrail&&s.obj.userData.pushTrail(p);});}
+    // Cargo beacons = the newest finished deliverables (real rows from /api/dashboard).
+    async function syncBeacons(){try{const db=await(await fetch('/api/dashboard')).json();const ids=(db.deliverables||[]).slice(0,6).map(d=>'cargo:'+d.id);if(ids.join()===BEACONS.map(b=>b.id).join())return;const old=new Map(BEACONS.map(b=>[b.id,b]));BEACONS=(db.deliverables||[]).slice(0,6).map(d=>old.get('cargo:'+d.id)||{id:'cargo:'+d.id,beacon:true,group:'cargo',deliv:d});Graph.graphData(gdata());}catch(e){}}
+    syncShips();setInterval(syncShips,3000);syncBeacons();setInterval(syncBeacons,15000);
+    const cyclePalette=()=>{palIdx=(palIdx+1)%PALETTES.length;recolor();window.Galaxy3D&&Galaxy3D.setPalette(pal());addMsg('j',`Galaxy palette: ${PALETTES[palIdx].name}`,'HUD');};
+    const flyTo=n=>{if(!n||n.x===undefined)return;orbit=false;const r=1+70/Math.hypot(n.x||1,n.y||1,n.z||1);Graph.cameraPosition({x:n.x*r,y:n.y*r,z:n.z*r},n,1200);};
+    let ang=0; const anim=(t)=>{NO&&NO.animate(t);flyShips(t);window.Galaxy3D&&Galaxy3D.follow&&Galaxy3D.follow(Graph.camera().position);if(!orbit&&!leaving&&HOME.x!==undefined){const c=Graph.camera().position;if(Math.hypot(c.x-HOME.x,c.y-HOME.y,c.z-HOME.z)<32)goHome();}if(!document.body.classList.contains('g3d'))drawStars(t);if(orbit){ang+=0.0022;Graph.cameraPosition({x:230*Math.sin(ang),y:40*Math.sin(ang*0.6),z:230*Math.cos(ang)});}requestAnimationFrame(anim);}; requestAnimationFrame(anim);
+
+    const chatLog=document.getElementById('chat-log'),stage=document.getElementById('stage'),qEl=document.getElementById('q'),micBtn=document.getElementById('mic-btn');
+    const esc=s=>String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+    const post=(url,body)=>fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}).then(r=>r.json());
+    let lastUserQ='';
+    function addMsg(role,text,tag='',media=null){
+      if(role==='u')lastUserQ=text;
+      const d=document.createElement('div');d.className='msg '+(role==='u'?'u':'j');
+      d.innerHTML=(tag?`<div class="msg-tag">${esc(tag)}</div>`:'')+esc(text).replace(/(https?:\/\/[^\s<]+)/g,'<a href="$1" target="_blank" rel="noopener" style="color:#8ffcff">$1</a>');
+      const imgs=Array.isArray(media)?media:(media?.images||[]), vids=media?.videos||[], lnks=media?.links||[];
+      if(vids.length){const vw=document.createElement('div');vw.style.cssText='margin-top:8px;';const fr=document.createElement('iframe');fr.src=vids[0].embed;fr.allow='autoplay;encrypted-media;picture-in-picture';fr.allowFullscreen=true;fr.style.cssText='width:100%;height:220px;border:1px solid rgba(143,252,255,.35);border-radius:10px;background:#000;display:block;';vw.appendChild(fr);if(vids.length>1){const sw=document.createElement('div');sw.style.cssText='display:flex;gap:6px;flex-wrap:wrap;margin-top:6px;';vids.forEach((v,i)=>{const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent='▶ '+(v.title||('Clip '+(i+1))).slice(0,24);b.style.cssText='font-size:11px;padding:3px 8px;';b.onclick=()=>{fr.src=v.embed;};sw.appendChild(b);});vw.appendChild(sw);}d.appendChild(vw);}
+      if(imgs.length){const g=document.createElement('div');g.style.cssText='display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:8px;margin-top:8px;';imgs.slice(0,6).forEach(it=>{const u=typeof it==='string'?it:it.url,tb=typeof it==='string'?it:(it.thumb||it.url);const im=document.createElement('img');im.src=u;im.loading='lazy';im.referrerPolicy='no-referrer';im.style.cssText='width:100%;height:110px;object-fit:cover;border-radius:8px;border:1px solid rgba(143,252,255,.35);display:block;cursor:pointer;';im.onclick=()=>{im.style.height=im.style.height==='auto'?'110px':'auto';im.style.gridColumn=im.style.gridColumn==='1 / -1'?'':'1 / -1';};im.onerror=()=>{if(tb&&im.src!==tb){im.src=tb;}else{im.remove();}};g.appendChild(im);});d.appendChild(g);}
+      if(lnks.length){const lb=document.createElement('div');lb.style.cssText='display:flex;gap:8px;flex-wrap:wrap;margin-top:8px;';if(vids.length||imgs.length||lnks.length){const sb=document.createElement('button');sb.type='button';sb.className='btn sm';sb.textContent='📌 Save to Galaxy';sb.style.cssText='font-size:11px;padding:4px 10px;';sb.onclick=async()=>{const urlTxt=lnks.map(x=>x.url).join(' ');await post('/remember',{text:(lastUserQ||'Saved media')+': '+text+(urlTxt?' '+urlTxt:'')});sb.textContent='✓ Saved';sb.disabled=true;};lnks.push({__btn:sb});}
+      lnks.forEach(l=>{if(l.__btn){lb.appendChild(l.__btn);return;}const a=document.createElement('a');a.href=l.url;a.target='_blank';a.rel='noopener';a.className='btn sm';a.textContent='🔗 '+(l.label||'Open Link');a.style.cssText='text-decoration:none;display:inline-block;font-size:11px;padding:4px 10px;';lb.appendChild(a);});d.appendChild(lb);}
+      if(role!=='u'&&tag&&tag!=='Error'&&tag!=='HUD'){
+        const qSnap=lastUserQ,bar=document.createElement('div');bar.style.cssText='display:flex;gap:6px;margin-top:6px;opacity:.75;';
+        const mk=(lbl,rate)=>{const b=document.createElement('button');b.type='button';b.className='btn sm';b.textContent=lbl;b.style.cssText='padding:2px 7px;font-size:11px;';
+          b.onclick=async()=>{let note='';if(rate==='down'){note=prompt('What should Jarvis do differently next time? (optional)')||'';}await post('/api/feedback',{rating:rate,question:qSnap,answer:text,note});bar.textContent=rate==='up'?'👍 Feedback saved':'👎 Feedback saved';};return b;};
+        bar.append(mk('👍','up'),mk('👎','down'));d.appendChild(bar);
+      }
+      chatLog.appendChild(d);chatLog.scrollTop=chatLog.scrollHeight;
+    }
+
+    const hr=new Date().getHours(),tod=hr<12?'Good morning':hr<18?'Good afternoon':'Good evening';
+    const bootMsg=`${tod}, sir. ${GRAPH.nodes.length} notes indexed, all systems standing by.`;
+    addMsg('j',bootMsg,'Jarvis');
+    let greeted=false;window.addEventListener('pointerdown',e=>{if(greeted)return;greeted=true;if(!e.target.closest('#cform'))JarvisVoice.speak(bootMsg);},{once:true});
+
+    function toggleGalaxyOnly(){document.body.classList.toggle('galaxy-only');}
+    const openModal=()=>document.getElementById('modal-bg').classList.remove('hidden');
+    const closeModal=()=>document.getElementById('modal-bg').classList.add('hidden');
+    // ---- Shadow panel (isolated) ----
+    function shadowLine(who,text,color){const d=document.createElement('div');d.style.cssText=`padding:8px 10px;border-radius:10px;background:${who==='you'?'rgba(226,194,127,.08)':'rgba(180,140,255,.10)'};border:1px solid ${color};white-space:pre-wrap;`;d.innerHTML=`<b style="font-size:11px;color:${color};">${who==='you'?'YOU':'SHADOW'}</b><br/>`;d.appendChild(document.createTextNode(text));const log=document.getElementById('shadow-log');log.appendChild(d);log.scrollTop=log.scrollHeight;}
+    async function openShadow(prompt){
+      document.getElementById('shadow-bg').classList.remove('hidden');
+      const st=document.getElementById('shadow-status');
+      try{const s=await(await fetch('/api/status')).json();st.innerHTML=s.shadow_base?'<span style="color:#7fd06a;">● Online</span> · '+esc(s.shadow_base):'<span style="color:#ff6a6a;">● Offline</span> · add a Colab, Venice or Ollama address in ⚙️ Settings → "Colab / Venice Shadow URL".';}catch(e){st.textContent='Status unknown (server unreachable).';}
+      if(prompt){document.getElementById('shadow-in').value=prompt;sendShadow();}else setTimeout(()=>document.getElementById('shadow-in').focus(),50);
+    }
+    function closeShadow(){document.getElementById('shadow-bg').classList.add('hidden');}
+    async function sendShadow(){
+      const inp=document.getElementById('shadow-in'),p=inp.value.trim();if(!p)return;inp.value='';shadowLine('you',p,'rgba(226,194,127,.5)');
+      const wait=document.createElement('div');wait.textContent='Shadow is working…';wait.style.cssText='font-size:12px;color:#9aa0b4;';document.getElementById('shadow-log').appendChild(wait);
+      try{const r=await fetch('/api/shadow/task',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt:p})});const d=await r.json();wait.remove();
+        shadowLine('shadow',d.ok?(d.reply||'(no reply)')+(d.tools_used&&d.tools_used.length?`\n\n[tools: ${d.tools_used.join(', ')}]`:''):('⚠ '+(d.error||'Shadow failed')),d.ok?'rgba(180,140,255,.55)':'rgba(255,106,106,.6)');
+      }catch(e){wait.remove();shadowLine('shadow','⚠ Could not reach the server.','rgba(255,106,106,.6)');}
+    }
+    const closeBtn=`<button class="btn sm" onclick="stage.classList.add('hidden')">✕</button>`;
+
+    function renderCard(card){
+      if(!card)return; stage.classList.remove('hidden');
+      if(card.type==='places'){
+        stage.innerHTML=`<div style="display:flex;justify-content:space-between;margin-bottom:8px;"><b style="color:var(--gold);">📍 ${esc(card.place_name)}</b>${closeBtn}</div>
+          <iframe src="${esc(card.map_embed)}" style="width:100%;height:180px;border:none;border-radius:10px;background:#000;" loading="lazy"></iframe>
+          <div style="font-size:12px;color:#cbd5e1;white-space:pre-wrap;margin:10px 0;max-height:110px;overflow-y:auto;">${esc(card.reviews)}</div>
+          <div class="row"><a class="btn sm gold" href="${esc(card.maps_url)}" target="_blank">Google Maps</a><a class="btn sm" href="${esc(card.doordash_url)}" target="_blank">DoorDash</a><a class="btn sm" href="${esc(card.opentable_url)}" target="_blank">Reserve</a><button class="btn sm cyan" onclick="pushLink(${esc(JSON.stringify(card.place_name))},${esc(JSON.stringify(card.maps_url))})">📲 Send to Phone</button></div>`;
+      }else if(card.type==='deliverable'){
+        const imgs=(card.images||[]).map(u=>`<img src="${esc(u)}" onclick="window.open('${esc(u)}','_blank')" />`).join('');
+        stage.innerHTML=`<div style="display:flex;justify-content:space-between;"><b style="color:var(--gold);">📦 ${esc(card.actor)} · ${esc(card.title)}</b>${closeBtn}</div>
+          ${imgs?`<div class="img-grid">${imgs}</div>`:''}<div style="font-size:13px;line-height:1.5;white-space:pre-wrap;margin:8px 0;max-height:160px;overflow-y:auto;">${esc(card.body)}</div>
+          <a class="btn sm gold" href="/dashboard">Review on Dashboard</a>`;
+      }else if(card.type==='schedule'&&card.item){
+        const it=card.item;
+        stage.innerHTML=`<div style="display:flex;justify-content:space-between;"><b style="color:var(--cyan);">📅 Scheduled: ${esc(it.title)}</b>${closeBtn}</div>
+          <div style="font-size:13px;margin:8px 0;">${esc(it.due_date)} at ${esc(it.due_time)} ${it.notes?'— '+esc(it.notes):''}</div>
+          <a class="btn sm gold" href="${esc(it.gcal_url)}" target="_blank">+ Add to Google Calendar</a>`;
+      }else if(card.type==='research'){
+        stage.innerHTML=`<div style="display:flex;justify-content:space-between;"><b style="color:var(--cyan);">🔍 ${esc(card.title)}</b>${closeBtn}</div><div style="font-size:12px;white-space:pre-wrap;margin-top:8px;max-height:160px;overflow-y:auto;">${esc(card.body)}</div>`;
+      }
+    }
+
+    async function refreshStatus(){
+      try{
+        const [st,db]=await Promise.all([fetch('/api/status').then(r=>r.json()),fetch('/api/dashboard').then(r=>r.json())]);
+        document.getElementById('brain-chip').textContent=`BRAIN: ${st.brain_label}`;
+        if(document.getElementById('modal-bg').classList.contains('hidden')){
+          document.getElementById('c-prov').value=st.town_provider;document.getElementById('c-mod').value=st.town_model;document.getElementById('c-vmod').value=st.town_model;document.getElementById('c-sb').value=st.shadow_base||'';document.getElementById('c-ntfy').value=db.ntfy_topic||'';
+        }
+      }catch(e){document.getElementById('brain-chip').textContent='BRAIN: OFFLINE';}
+    }
+    refreshStatus();setInterval(refreshStatus,10000);
+
+    async function testPhone(){const topic=document.getElementById('c-ntfy').value.trim();await post('/api/config',{ntfy_topic:topic});const d=await post('/api/notify/test',{topic});document.getElementById('c-msg').textContent=d.ok?'Phone alert sent!':d.error;}
+    async function pushLink(t,url){await post('/api/notify/test',{message:'Tap to open '+t,url,topic:document.getElementById('c-ntfy').value});addMsg('j',`Sent ${t} link to your phone!`,'ntfy');}
+    async function saveCfg(){await post('/api/config',{ntfy_topic:document.getElementById('c-ntfy').value,town_provider:document.getElementById('c-prov').value,town_model:document.getElementById('c-mod').value,vision_model:document.getElementById('c-vmod').value,town_api_key:document.getElementById('c-key').value,shadow_base:document.getElementById('c-sb').value,shadow_api_key:document.getElementById('c-sk').value,...(document.getElementById('c-sm').value.trim()?{shadow_model:document.getElementById('c-sm').value.trim()}:{})});document.getElementById('c-sk').value='';document.getElementById('c-key').value='';document.getElementById('c-msg').textContent='Saved!';refreshStatus();}
+    async function testLanes(){const m=document.getElementById('c-msg');m.textContent='Testing…';const d=await(await fetch('/api/test-lanes')).json();m.innerHTML=Object.entries(d).map(([k,v])=>`<b>${esc(k)}</b>: ${esc(v)}`).join('<br/>');}
+
+    let scrStream=null;const svid=document.getElementById('svid'),scanv=document.getElementById('scanv'),hasScr=()=>scrStream&&scrStream.getVideoTracks()[0]?.readyState==='live';
+    document.getElementById('scr-btn').onclick=async()=>{if(hasScr()){scrStream.getTracks().forEach(t=>t.stop());scrStream=null;document.getElementById('screen-live').classList.add('hidden');return;}try{scrStream=await navigator.mediaDevices.getDisplayMedia({video:true});svid.srcObject=scrStream;await svid.play();scrStream.getVideoTracks()[0].onended=()=>{scrStream=null;document.getElementById('screen-live').classList.add('hidden');};document.getElementById('screen-live').classList.remove('hidden');}catch(e){}};
+
+    // Self-repair (Part 3): these phrases always go to /jarvis/talk, even while the screen is shared.
+    const ACTION_RE=/^\W*(?:(?:hey|ok|okay)\s+)?(?:jarvis\W+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?(proceed|go ahead|do it|make it so|carry on|execute|cancel|never ?mind|abort|hold off|undo|revert|roll back|restart|reboot|reload|fix|repair|debug|change|edit|update|modify|tweak|add|remove|delete|install|uninstall|clean up|set up|rename|improve|speed up|(?:do|build|implement|work on|carry out|complete|finish|tackle|start|run)\s+(?:the\s+)?(?:next\s+)?(?:part|step|phase|task|section|item|stage|milestone))\b/i;
+    // Shadow and "open …" commands never go to the vision lane (keeps Shadow prompts away from cloud models).
+    const ROUTE_RE=/^\W*(?:(?:hey|ok|okay|yo)\s+)?(?:jarvis\W+)?(?:please\s+)?(?:(?:can|could|would|will)\s+you\s+(?:please\s+)?)?(?:(?:ask|tell|have|get|send(?:\s+this)?\s+to|give(?:\s+this)?\s+to)\s+shadow\b|shadow\s*[,:]|open\b|launch\b|show\s+me\b|go\s+to\b|take\s+me\s+to\b|pull\s+up\b|bring\s+up\b|navigate\s+to\b)/i;
+    let actionPoll=null;
+    function pollAction(jobId){
+      clearInterval(actionPoll);let misses=0;const t0=Date.now();
+      JarvisVoice.setStatus('thinking','fixing…');
+      actionPoll=setInterval(async()=>{
+        try{
+          const s=await(await fetch('/api/action/status')).json();misses=0;
+          if(s.job_id!==jobId||s.state==='running'){if(Date.now()-t0>35*60*1000){clearInterval(actionPoll);JarvisVoice.setStatus('idle');}return;}
+          clearInterval(actionPoll);
+          addMsg('j',s.answer||s.spoken,s.state==='done'?'Jarvis · self-repair'+(s.commit?' · '+s.commit:''):'Jarvis · self-repair failed');
+          JarvisVoice.speak(s.spoken||s.answer);
+        }catch(e){if(++misses>40){clearInterval(actionPoll);addMsg('j','I lost contact while working, sir. Reload the page.','Error');JarvisVoice.setStatus('idle');}}
+      },6000);
+    }
+
+    async function talkToJarvis(raw){
+      greeted=true;const q=(raw||'').trim();if(!q)return;qEl.value='';addMsg('u',q);
+      try{
+        if(hasScr()&&!ACTION_RE.test(q)&&!ROUTE_RE.test(q)){const k=Math.min(1,1280/svid.videoWidth);scanv.width=Math.round(svid.videoWidth*k);scanv.height=Math.round(svid.videoHeight*k);scanv.getContext('2d').drawImage(svid,0,0,scanv.width,scanv.height);const d=await post('/see',{question:q,image_data_url:scanv.toDataURL('image/jpeg',0.85),mime_type:'image/jpeg'});addMsg('j',d.answer||d.error,'Vision');JarvisVoice.speak(d.answer||d.error);return;}
+        JarvisVoice.setStatus('thinking');
+        // Claude can take a while when it searches the web; acknowledge out loud so sir knows he was heard.
+        const ACKS=['Right away, sir.','One moment, sir.','Looking into it now, sir.','On it, sir.','Give me a moment, sir.'];
+        const ackTimer=setTimeout(()=>{if(!spkMuted)JarvisVoice.speak(ACKS[Math.floor(Math.random()*ACKS.length)]);JarvisVoice.setStatus('thinking','working on it…');},3000);
+        const d=await post('/jarvis/talk',{text:q}).finally(()=>clearTimeout(ackTimer));
+        if(d.action==='shadow'){addMsg('j',d.answer,'Jarvis · Shadow');JarvisVoice.speak(d.spoken);openShadow(d.shadow_online?d.shadow_prompt:'');return;}
+        if(d.action==='open'){addMsg('j',d.answer,'Jarvis · open');JarvisVoice.speak(d.spoken);if(d.panel==='settings')openModal();else if(d.url)setTimeout(()=>{location.href=d.url;},1100);return;}
+        if(d.workspace_card)renderCard(d.workspace_card);
+        if(d.action==='action_started'&&d.job_id)pollAction(d.job_id);
+        if(d.action==='remember'&&d.node){GRAPH.nodes.push(d.node);(d.links||[]).forEach(l=>GRAPH.links.push(l));rebuildNbrs();updCounts();Graph.graphData(gdata());}
+        else if(d.action==='model'&&d.brain_label)document.getElementById('brain-chip').textContent=`BRAIN: ${d.brain_label}`;
+        else if(d.move_camera&&d.nodes?.length)flyTo(GRAPH.nodes[d.nodes[0]]);
+        const tag=d.action==='villager'&&d.actor?`${d.actor} · via Jarvis`:(d.actions&&d.actions.length)?'Jarvis · '+d.actions.join(', '):(d.action==='self_repair'||d.action==='action_started')?(d.pending?'Jarvis · plan, awaiting "proceed"':'Jarvis · self-repair'):'Jarvis';
+        addMsg('j',d.answer||d.error,tag,{images:d.images,videos:d.videos,links:d.links});
+        JarvisVoice.speak(d.spoken||d.answer||d.error);
+      }catch(e){addMsg('j',`I can't reach the server: ${e.message}. Is server.py running?`,'Error');JarvisVoice.setStatus('idle');}
+    }
+
+    (()=>{const mb=document.getElementById('mute-btn');if(mb&&!document.getElementById('admin-btn-link')){const a=document.createElement('a');a.id='admin-btn-link';a.href='/admin';a.className='btn sm';a.textContent='⚙ Admin';a.style.cssText='text-decoration:none;margin-left:4px;';mb.after(a);}})();
+    let spkMuted=false;function toggleMute(){spkMuted=!spkMuted;JarvisVoice.setSpeakerMuted(spkMuted);document.getElementById('mute-btn').textContent=spkMuted?'🔇':'🔊';}
+    document.getElementById('cform').onsubmit=e=>{e.preventDefault();talkToJarvis(qEl.value);};
+    micBtn.onclick=()=>{greeted=true;JarvisVoice.toggleListening();};
+    JarvisVoice.init({onStatus:(s,d)=>{{const dk=s==='listening'||s==='speaking';window.VideoSky&&VideoSky.duck(dk);window.MusicBar&&MusicBar.duck(dk);}document.getElementById('v-status').textContent=d?`${s} (${d})`:s;const on=JarvisVoice.isListening();micBtn.textContent=on?'🔴 Listening…':'🎙️ Talk';micBtn.classList.toggle('rec',on);},onDispatch:s=>talkToJarvis(s)});
+  </script>
+</body>
+</html>

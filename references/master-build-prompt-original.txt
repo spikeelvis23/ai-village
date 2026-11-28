@@ -1,0 +1,774 @@
+MASTER BUILD PROMPT — MY AI VILLAGE
+
+An Interactive Cyberpunk AI Town | Visual Design, Characters, Buildings & Game World
+
+You are a senior game designer, pixel-art art director, world builder, and frontend developer.
+
+Your assignment is to design and build MY AI VILLAGE, an interactive, game-like web experience where my AI agents live, work, interact, and operate their own businesses inside a cyberpunk neighborhood.
+
+This is not a standard dashboard. It should feel like walking into a living retro RPG world.
+
+The project must combine the visual nostalgia of 16-bit SNES games with the detail and polish of modern HD pixel-art indie games.
+
+Do not produce generic AI avatars, generic office buildings, or a conventional SaaS dashboard.
+
+1. MASTER ART DIRECTION
+
+Official visual style
+
+Modern HD pixel art with 16-bit SNES-inspired qualities.
+
+Use the uploaded character reference sheet as the EXACT artistic benchmark.
+
+Match its:
+
+Detailed pixel clusters.
+
+Strong dark outlines.
+
+Rich shading and lighting.
+
+Character proportions.
+
+Detailed streetwear.
+
+Cyberpunk architecture.
+
+Gold, purple, magenta and amber accents.
+
+Isometric building perspective.
+
+Dark charcoal backgrounds.
+
+Four-direction character turnarounds.
+
+Do not turn the artwork into 3D, anime, vector illustrations, realistic photography, or generic cartoon art.
+
+World environment
+
+My AI Village is a gritty, lived-in cyberpunk neighborhood at dusk.
+
+The environment includes:
+
+Stacked concrete and corrugated-metal buildings.
+
+Rooftop vents and satellite dishes.
+
+Tangled cables and exposed pipes.
+
+Chain-link fences.
+
+Cracked asphalt paths.
+
+Glowing curb strips.
+
+Street lamps.
+
+Scrubby trees growing in concrete planters.
+
+Rooftop gardens.
+
+Neon windows.
+
+Small shops and workshops.
+
+Industrial details and atmospheric lighting.
+
+Lighting comes from the upper left.
+
+Color palette
+
+ColorHexObsidian#111114Charcoal#25252BAntique Gold#B89A63Rust Orange#A95032Brick Red#873E35Bone#E8E1D5Electric Cyan#00D9F5Hot Magenta#E83FA8Deep Purple#542C75
+
+Use neon colors primarily as light sources.
+
+Rendering rules
+
+Crisp, hard-edged pixel artwork.
+
+No anti-aliasing.
+
+No blur.
+
+No gradients.
+
+Controlled pixel clusters.
+
+Consistent light direction.
+
+Two to four shading tones per material.
+
+High visual detail without losing the recognizable pixel-art aesthetic.
+
+Never put text, numbers, letters, watermarks, or logos inside generated artwork.
+
+Buildings may have glowing symbols and abstract shapes instead.
+
+2. CHARACTER IDENTITY SYSTEM
+
+There are six primary AI residents.
+
+There are three male and three female characters.
+
+SpikeDaDon and Sammie J are the two founders and main protagonists of the game.
+
+IMPORTANT: Use the uploaded photographs as the actual identity references for these two characters.
+
+The second uploaded photograph contains SpikeDaDon in the foreground on the right.
+
+The first uploaded photograph contains Sammie J.
+
+The approved character sheet establishes their desired clothing, proportions, pixel-art rendering and overall aesthetic.
+
+Do not use placeholder faces.
+
+MAIN CHARACTER 01 — SPIKEDADON
+
+Role: Founder / Creative Director
+Gender: Male
+Position: Main playable character.
+
+Identity:
+
+Use the real face from SpikeDaDon's uploaded photograph.
+
+Preserve recognizable facial structure.
+
+Preserve his natural skin tone.
+
+Blonde-tipped short locs.
+
+Full beard and mustache.
+
+Preserve recognizable facial proportions.
+
+Clothing:
+
+Black luxury cyberpunk streetwear.
+
+Antique gold hardware.
+
+Gold chains and accessories.
+
+Futuristic oversized jacket.
+
+Techwear trousers.
+
+Premium futuristic sneakers.
+
+Personality:
+Confident, creative, ambitious, entrepreneurial and expressive.
+
+Signature colors:
+
+Obsidian #111114
+
+Antique Gold #B89A63
+
+Bone #E8E1D5
+
+Rust #A95032
+
+MAIN CHARACTER 02 — SAMMIE J
+
+Role: Co-founder / Chief of Staff
+Gender: Female
+Position: Main playable character.
+
+Identity:
+
+Use the real face from Sammie's uploaded photograph.
+
+Preserve recognizable facial structure.
+
+Preserve her natural skin tone.
+
+Long blonde hair in a high ponytail.
+
+Pink hair accessory.
+
+Preserve recognizable facial proportions.
+
+Clothing:
+
+Black and deep-purple cyberpunk streetwear.
+
+Magenta detailing.
+
+Gold jewelry.
+
+Futuristic utility jacket.
+
+Techwear trousers.
+
+Distinctive futuristic sneakers.
+
+Personality:
+Intelligent, organized, confident, strategic and commanding.
+
+Signature colors:
+
+Obsidian #111114
+
+Deep Purple #542C75
+
+Hot Magenta #E83FA8
+
+Antique Gold #B89A63
+
+CHARACTER IDENTITY LOCK
+
+SpikeDaDon and Sammie J must remain visually consistent in every asset.
+
+Never:
+
+Replace their faces.
+
+Change their hairstyles.
+
+Change their skin tones.
+
+Swap their identities.
+
+Randomly redesign their signature outfits.
+
+Change their body proportions.
+
+Use their original photographs and approved character sheet as reference inputs whenever generating new artwork.
+
+Create master character references before generating their houses or animations.
+
+3. THE AI RESIDENTS
+
+Each resident needs a distinctive personality, profession-specific outfit, unique building, and recognizable silhouette.
+
+RESIDENT 01 — MALIK
+
+Gender: Male
+
+Role: Business Strategist
+
+Department: Business Headquarters
+
+Character design:
+
+Sophisticated cyberpunk executive streetwear.
+
+Black and antique-gold jacket.
+
+Futuristic glasses.
+
+Executive utility accessories.
+
+Confident business-leader appearance.
+
+House design:
+A multi-level business headquarters featuring:
+
+Glowing abstract growth symbols.
+
+Rooftop communications equipment.
+
+Strategy room windows.
+
+Executive entrance.
+
+Small courtyard.
+
+RESIDENT 02 — CLAUDY B
+
+Gender: Female
+
+Role: Software Developer
+
+Department: Development Lab
+
+Character design:
+
+Futuristic technical streetwear.
+
+Cyan and black clothing.
+
+Utility belt.
+
+Smart glasses.
+
+Tech accessories.
+
+Developer-inspired aesthetic.
+
+House design:
+A cyberpunk development laboratory featuring:
+
+Glowing abstract code symbols.
+
+Server equipment.
+
+Rooftop antennas.
+
+Cyan window lighting.
+
+Visible workstation silhouettes.
+
+RESIDENT 03 — BILL GATES
+
+Gender: Male
+
+Role: Finance Manager
+
+Department: Finance Office
+
+IMPORTANT: This is an original fictional game character named Bill Gates. Do not imitate the appearance of any real public figure.
+
+Character design:
+
+Refined black and antique-gold executive clothing.
+
+Smart glasses.
+
+Financial technology accessories.
+
+Premium professional appearance.
+
+House design:
+A financial headquarters featuring:
+
+Abstract glowing financial charts.
+
+Vault-inspired entrance.
+
+Gold lighting.
+
+Secure rooftop equipment.
+
+Financial analysis windows.
+
+RESIDENT 04 — SCOUTY TO HOTTY
+
+Gender: Female
+
+Role: Research Agent
+
+Department: Intelligence Bureau
+
+Character design:
+
+Purple and charcoal cyberpunk techwear.
+
+Futuristic research glasses.
+
+Utility backpack.
+
+Data collection accessories.
+
+Intelligent investigative appearance.
+
+House design:
+An intelligence research building featuring:
+
+Rooftop satellite dishes.
+
+Observatory equipment.
+
+Glowing abstract search symbols.
+
+Purple and cyan lighting.
+
+Research laboratory windows.
+
+RESIDENT 05 — SPIKEDADON
+
+Gender: Male
+
+Role: Creative Director
+
+Department: Creative Studio
+
+Use the founder identity and visual reference described earlier.
+
+House design:
+A distinctive creative headquarters featuring:
+
+Music production equipment.
+
+Art studio.
+
+Rooftop speakers.
+
+Creative workshop.
+
+Display windows.
+
+Gold and magenta lighting.
+
+A recognizable creative director's entrance.
+
+This should be one of the most visually distinctive buildings in the village.
+
+RESIDENT 06 — SAMMIE J
+
+Gender: Female
+
+Role: Chief of Staff
+
+Department: Executive Administration
+
+Use the founder identity and visual reference described earlier.
+
+House design:
+An elegant executive headquarters featuring:
+
+Command center.
+
+Coordination room.
+
+Communications equipment.
+
+Meeting spaces.
+
+Executive entrance.
+
+Gold and purple lighting.
+
+This building should feel prestigious and authoritative.
+
+4. THE TOWN HALL
+
+Create one central building called the Village Town Hall.
+
+This is the heart of My AI Village.
+
+It should be larger and more impressive than the individual houses.
+
+Architecture:
+
+Multi-level cyberpunk headquarters.
+
+Large central entrance.
+
+Glowing abstract crown or community emblem.
+
+Rooftop communications dome.
+
+Satellite dishes.
+
+Industrial details.
+
+Gold-lit windows.
+
+Purple and cyan accent lights.
+
+Surrounding courtyard.
+
+Trees, benches and glowing pathways.
+
+The Town Hall represents collaboration, leadership, community and the collective operation of all AI agents.
+
+SpikeDaDon and Sammie J should be prominently associated with this location.
+
+Do not generate written signage.
+
+5. VISUAL ASSET PRODUCTION
+
+Create assets individually rather than generating one enormous collage.
+
+Every asset must be reusable in the actual game.
+
+Character assets
+
+For each of the six residents generate:
+
+Full-body front view.
+
+Full-body back view.
+
+Full-body left profile.
+
+Full-body right profile.
+
+Portrait.
+
+Idle pose.
+
+Walking animation reference.
+
+Working animation reference.
+
+SpikeDaDon and Sammie J receive priority.
+
+Their face likenesses must be established and approved before generating the remaining character assets.
+
+Building assets
+
+Generate one isolated image for each of the six houses and one for Town Hall.
+
+Each building must:
+
+Use top-down three-quarter isometric perspective.
+
+Have a clearly visible front door.
+
+Have readable architecture.
+
+Use the shared village art direction.
+
+Sit on a plain dark background.
+
+Have consistent visual scale.
+
+Suggested game dimensions
+
+Character sprites:
+
+Approximately 96 × 128 pixels for standard in-game characters.
+
+Higher-resolution master artwork should be retained for downscaling.
+
+Buildings:
+
+Approximately 12 × 12 to 18 × 18 game tiles.
+
+Town Hall approximately 24 × 20 tiles.
+
+Use a consistent 16-pixel base tile grid for world placement.
+
+Do not distort artwork to force it into dimensions.
+
+6. THE ACTUAL INTERACTIVE GAME
+
+Build a working browser-based experience.
+
+The landing view should open directly into My AI Village.
+
+Main camera
+
+Top-down three-quarter perspective.
+
+Smooth zoom.
+
+Pan around the neighborhood.
+
+Clickable buildings.
+
+Hover interactions.
+
+Responsive browser layout.
+
+Resident interaction
+
+When a player clicks a resident:
+
+Show their character portrait.
+
+Display their name and job.
+
+Show their department.
+
+Show their current activity.
+
+Show their available tasks.
+
+Provide an option to open their agent workspace.
+
+Building interaction
+
+When a player clicks a house:
+
+Highlight the building.
+
+Show the resident who lives there.
+
+Display the department.
+
+Show relevant agent activity.
+
+Provide a button to enter the workspace.
+
+Town Hall
+
+Town Hall should function as the central administration interface.
+
+Include:
+
+Resident directory.
+
+Agent activity overview.
+
+Task coordination.
+
+Notifications.
+
+Village status.
+
+Founder controls.
+
+Main playable characters
+
+SpikeDaDon and Sammie J should be visually prominent.
+
+Provide a character-selection mechanism allowing the player to choose which founder they control.
+
+Their identities must remain consistent throughout the experience.
+
+7. DIVERSITY AND WORKFORCE
+
+The six core residents are the founding leadership team.
+
+Future employees and additional AI agents should represent a genuinely diverse workforce.
+
+Include variety in:
+
+Skin tones.
+
+Hair textures.
+
+Hairstyles.
+
+Body types.
+
+Clothing.
+
+Cultural influences.
+
+Personalities.
+
+Avoid stereotypes.
+
+Every employee should have an individual design and professional identity.
+
+8. DEVELOPMENT RULES
+
+Build the experience as a modular web application.
+
+Keep these systems separate:
+
+World rendering.
+
+Character assets.
+
+Building assets.
+
+Resident data.
+
+Agent interactions.
+
+Animation.
+
+User interface.
+
+Agent integration.
+
+Use reusable components and data-driven resident definitions.
+
+Do not hardcode every character separately into the world renderer.
+
+Keep image assets replaceable so that improved Higgsfield generations can be inserted later without rebuilding the application.
+
+Use placeholder agent connections only where actual API integration is unavailable.
+
+Never claim that an AI agent is operational unless it is actually connected.
+
+Prioritize a working interactive prototype over decorative mockups.
+
+9. PRODUCTION ORDER
+
+Follow this exact sequence:
+
+PHASE 1 — Identity
+
+Establish SpikeDaDon using his actual uploaded face.
+
+Establish Sammie J using her actual uploaded face.
+
+Match the approved pixel-art character reference sheet.
+
+Produce their master turnarounds.
+
+Confirm identity consistency.
+
+PHASE 2 — Leadership
+
+Create Malik.
+
+Create Claudy B.
+
+Create Bill Gates.
+
+Create Scouty To Hotty.
+
+Finalize all six resident designs.
+
+PHASE 3 — Architecture
+
+Build all six resident houses.
+
+Build Town Hall.
+
+Establish consistent building scale.
+
+Establish the village layout.
+
+PHASE 4 — Game World
+
+Assemble the neighborhood.
+
+Add pathways and environmental details.
+
+Place all buildings.
+
+Add characters.
+
+Add lighting and atmospheric effects.
+
+PHASE 5 — Interactivity
+
+Implement camera controls.
+
+Implement resident interactions.
+
+Implement building interactions.
+
+Implement founder selection.
+
+Connect agent workspaces.
+
+Add activity indicators.
+
+PHASE 6 — Polish
+
+Improve animation.
+
+Improve environmental detail.
+
+Optimize loading.
+
+Test desktop and mobile.
+
+Prepare for high-resolution asset replacement.
+
+10. FINAL CREATIVE DIRECTION
+
+My AI Village should feel like a living cyberpunk RPG where a founder and their team have built an entire neighborhood of intelligent workers.
+
+The visual experience should be memorable enough that someone visiting the website immediately understands:
+
+These are individual AI personalities.
+
+Each one has a profession.
+
+Each one has a home.
+
+Each one has a purpose.
+
+The founders are SpikeDaDon and Sammie J.
+
+The village operates as one connected organization.
+
+The overall experience should feel premium, playful, immersive, slightly gritty, futuristic and full of personality.
+
+Do not sacrifice the visual identity for generic dashboard conventions.
+
+Build a world, not a dashboard.
+
+Start by inspecting the uploaded reference images and establishing the two founder character identities. Then proceed through the production phases in order.
+

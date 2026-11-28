@@ -1,0 +1,42 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>AI Village — Backend Admin & Business Audit</title>
+<style>
+:root{--bg:#080a10;--card:#111522;--line:#222a40;--cyan:#00d9f5;--gold:#e2c27f;--green:#7fd06a;--pink:#e83fa8;--txt:#e8ecf6;--mut:#8d97b5}
+*{box-sizing:border-box;font-family:ui-sans-serif,system-ui,sans-serif}body{margin:0;background:#080a10;color:var(--txt);padding:16px}
+.top{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:10px;border-bottom:1px solid var(--line);padding-bottom:12px;margin-bottom:16px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(320px,1fr));gap:14px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px}
+h2{margin:0 0 10px;font-size:14px;color:var(--gold);text-transform:uppercase;letter-spacing:.7px}
+.btn{background:#182238;color:var(--txt);border:1px solid var(--cyan);padding:6px 10px;border-radius:8px;cursor:pointer;font-size:12px;font-weight:700;text-decoration:none;display:inline-block}
+.btn:hover{background:var(--cyan);color:#06080f}.btn.gold{border-color:var(--gold);color:var(--gold)}
+.row{padding:7px 0;border-bottom:1px solid var(--line);font-size:12px}.mut{color:var(--mut);font-size:12px}
+pre{white-space:pre-wrap;background:#090c14;border:1px solid var(--line);padding:10px;border-radius:8px;max-height:260px;overflow:auto;font-size:12px}
+</style></head><body>
+<div class="top">
+  <div><div style="font-size:19px;font-weight:800;color:var(--cyan)">BACKEND ADMIN // BUSINESS & AGENT OPS</div><div id="sys" class="mut">Loading system status…</div></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap;"><a class="btn" href="/">← Jarvis</a><a class="btn" href="/city.html">3D City</a><a class="btn gold" href="/apps/market-bets/">Market Bets</a><button class="btn" onclick="load()">Refresh</button></div>
+</div>
+<div class="grid">
+  <div class="card"><h2>Business Readiness Audit</h2><div id="biz">Loading…</div></div>
+  <div class="card"><h2>Live Agents (6 Crew)</h2><div id="crew">Loading…</div></div>
+  <div class="card"><h2>Recent Agent Execution Logs</h2><div id="logs">Loading…</div></div>
+  <div class="card"><h2>Business Plan Inspector</h2><div id="plan-btns" style="margin-bottom:8px;"></div><pre id="plan">Click a business plan above to inspect.</pre></div>
+</div>
+<script>
+async function post(u,b){return(await fetch(u,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})).json();}
+async function viewPlan(id){const r=await(await fetch('/api/admin/plan/'+id)).json();document.getElementById('plan').textContent=r.text||'Empty';}
+async function runAction(kind,id,name){
+  const el=document.getElementById('plan'); el.textContent='Running '+kind+'… please wait ~5s';
+  const r=kind==='build'?await post('/api/admin/build',{goal:`Build ${name} with trade skills, aggregate business plan, and delegate to agents`}):await post('/api/city/recruit',{goal:`Hire agents for ${name}`});
+  el.textContent=r.answer||r.error||JSON.stringify(r); load();
+}
+async function load(){
+  const d=await(await fetch('/api/admin/state')).json();
+  document.getElementById('sys').textContent=`LLM: ${d.provider} (${d.model}) · Paper Bankroll: $${Number(d.portfolio?.bankroll??1000).toFixed(2)} · Auto-refreshes every 4s`;
+  document.getElementById('biz').innerHTML=d.businesses.map(b=>`<div class="row"><b>${b.name}</b> — <span style="color:${b.score===b.total?'#7fd06a':'#e2c27f'}">${b.score}/${b.total} Ready (${b.status})</span><div>${b.checks.map(c=>`<div>${c.ok?'✅':'❌'} ${c.name}</div>`).join('')}</div><div style="margin-top:6px;display:flex;gap:6px;flex-wrap:wrap;"><a class="btn" href="${b.app_url}">🚀 Open App</a><button class="btn gold" onclick="runAction('build','${b.id}','${b.name}')">Rebuild Plan</button><button class="btn" onclick="runAction('recruit','${b.id}','${b.name}')">Hire Staff</button></div><div class="mut" style="margin-top:4px;">Staff: ${(b.agents||[]).map(a=>a.name).join(', ')||'None hired yet'}</div></div>`).join('');
+  document.getElementById('plan-btns').innerHTML=d.businesses.map(b=>`<button class="btn" onclick="viewPlan('${b.id}')">📄 ${b.name} Plan</button>`).join(' ');
+  document.getElementById('crew').innerHTML=(d.villagers||[]).map(v=>`<div class="row"><b>${v.name}</b> · <span style="color:${v.status==='working'?'#00d9f5':'#7fd06a'}">${v.status.toUpperCase()}</span> <span class="mut">(${v.lane})</span>${v.task?`<div class="mut">Task: ${v.task}</div>`:''}</div>`).join('');
+  document.getElementById('logs').innerHTML=(d.logs||[]).map(l=>`<div class="row"><b>${l.actor}</b> <span class="mut">${l.ts} · ${l.status}</span><div class="mut">${l.output}</div></div>`).join('')||'No agent logs yet.';
+}
+load(); setInterval(load, 4000);
+</script></body></html>

@@ -1,0 +1,60 @@
+<!doctype html><meta charset="utf-8"><body style="margin:0;background:#000">
+<script type="importmap">{"imports":{"three":"./node_modules/three/build/three.module.js","three/addons/":"./node_modules/three/examples/jsm/"}}</script>
+<script type="module">
+import * as THREE from 'three';
+import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { C, mat, glow, GOLD, DARK, floorTex, makeKit, reseed } from './kit.js';
+import { ROOMS } from './rooms.js';
+
+let OUT_W = 1920, OUT_H = 1280;
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: true });
+renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.1;
+const pmrem = new THREE.PMREMGenerator(renderer);
+const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
+
+window.renderRoom = async (id, ss = 2, w = 1920) => {
+  OUT_W = w; OUT_H = Math.round(w / 1.5);
+  const def = ROOMS[id]; reseed(id.length * 977 + id.charCodeAt(0) * 31);
+  const scene = new THREE.Scene(); scene.background = new THREE.Color('#050507'); scene.environment = envTex;
+  const g = new THREE.Group(); scene.add(g); const k = makeKit(g);
+  // Floor: polished, with a gold inlay line.
+  const fm = new THREE.MeshStandardMaterial({ map: floorTex(...def.floor), roughness: def.floor[0] === 'wood' ? 0.42 : def.floor[0] === 'concrete' ? 0.5 : 0.2, metalness: 0.05, envMapIntensity: 0.28 });
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(480, 320), fm); floor.rotation.x = -Math.PI / 2; floor.receiveShadow = true; scene.add(floor);
+  [[20, 28, 440, 0.7], [20, 300, 440, 0.7], [20, 28, 0.7, 272], [459.3, 28, 0.7, 272.7]].forEach(([x, y, w, d]) => k.box(x, y, w, d, 0.12, GOLD, 0, 0).castShadow = false);
+  // Walls: tall back and sides, low front wall with one centred door.
+  const wm = mat(def.wall, { r: 0.7 }), H = 46;
+  k.box(-8, 2, 496, 12, H, wm, 0, 0); k.box(-8, 2, 14, 318, H, wm, 0, 0); k.box(474, 2, 14, 318, H, wm, 0, 0);
+  for (let x = 6; x < 474; x += 26) k.box(x, 13.4, 0.8, 0.8, H, mat(k.shadeHex(def.wall, 0.12), { r: 0.6 }), 0, 0);
+  k.box(6, 13.6, 468, 0.8, 0.8, glow(def.neon, 2.2), H - 3, 0); k.box(6, 13.6, 468, 0.6, 0.6, glow(def.neon, 1.2), 0.4, 0);
+  k.box(5.6, 14, 0.6, 298, 0.6, glow(def.neon, 1.4), H - 3, 0); k.box(473.8, 14, 0.6, 298, 0.6, glow(def.neon, 1.4), H - 3, 0);
+  const cap = mat('#0b0b0e', { r: 0.9 }); k.box(-8, 2, 496, 12, 0.6, cap, H, 0); k.box(-8, 2, 14, 318, 0.6, cap, H, 0); k.box(474, 2, 14, 318, 0.6, cap, H, 0); k.box(5, 12.8, 470, 1.2, 0.9, GOLD, H, 0); k.box(4.8, 14, 1.2, 298, 0.9, GOLD, H, 0); k.box(474, 14, 1.2, 298, 0.9, GOLD, H, 0);
+  k.box(-8, 312, 230, 8, 12, wm, 0, 0); k.box(258, 312, 230, 8, 12, wm, 0, 0); k.box(-8, 312, 230, 8, 0.5, cap, 12, 0); k.box(258, 312, 230, 8, 0.5, cap, 12, 0); k.box(6, 311.6, 216, 1, 0.8, GOLD, 12, 0); k.box(258, 311.6, 216, 1, 0.8, GOLD, 12, 0);
+  k.box(220, 311, 3, 10, 20, GOLD, 0, 0.4); k.box(257, 311, 3, 10, 20, GOLD, 0, 0.4); k.box(223, 313, 34, 6, 0.4, glow(def.neon, 2.4), 0, 0);
+  k.box(216, 298, 48, 12, 0.4, mat('#17161b', { r: 1 }), 0, 0.1); k.box(218, 299.5, 44, 9, 0.5, mat(k.shadeHex(def.wall, 0.25), { r: 1 }), 0, 0.1);
+  // Wall sconces.
+  for (let y = 60; y < 300; y += 60) { [[6.4, 1], [471.6, -1]].forEach(([x]) => { k.box(x, y, 2, 5, 5, glow(def.neon === C.gold ? C.amber : def.neon, 2), 24, 0.6); }); }
+  def.build(k);
+  // Light.
+  scene.add(new THREE.HemisphereLight('#dfe6ff', '#1a1420', 0.42));
+  const sun = new THREE.DirectionalLight('#fff1dd', 1.25); sun.position.set(-170, 420, -120); sun.target.position.set(10, 0, 10); scene.add(sun.target);
+  sun.castShadow = true; sun.shadow.mapSize.set(4096, 4096); const sc = sun.shadow.camera; sc.left = -330; sc.right = 330; sc.top = 260; sc.bottom = -260; sc.near = 10; sc.far = 900; sun.shadow.bias = -0.0006; sun.shadow.normalBias = 0.6; sun.shadow.radius = 5; scene.add(sun);
+  const fill = new THREE.DirectionalLight(def.neon, 0.35); fill.position.set(200, 300, 260); scene.add(fill);
+  // Camera: from above, leaning a little toward the door so the back wall shows as a thin strip.
+  const cam = new THREE.PerspectiveCamera(19.6, OUT_W / OUT_H, 50, 3000); cam.position.set(0, 985, 270); cam.lookAt(0, 0, 12);
+  renderer.setPixelRatio(1); renderer.setSize(OUT_W * ss, OUT_H * ss, false);
+  const rt = new THREE.WebGLRenderTarget(OUT_W * ss, OUT_H * ss, { type: THREE.HalfFloatType, samples: 4 });
+  const composer = new EffectComposer(renderer, rt); composer.addPass(new RenderPass(scene, cam));
+  composer.addPass(new UnrealBloomPass(new THREE.Vector2(OUT_W * ss, OUT_H * ss), 0.3, 0.5, 1.0)); composer.addPass(new OutputPass());
+  composer.render();
+  const out = document.createElement('canvas'); out.width = OUT_W; out.height = OUT_H; const x = out.getContext('2d'); x.imageSmoothingQuality = 'high'; x.drawImage(renderer.domElement, 0, 0, OUT_W, OUT_H);
+  const url = out.toDataURL('image/jpeg', 0.9);
+  scene.traverse((o) => { if (o.geometry) o.geometry.dispose(); }); rt.dispose(); composer.dispose();
+  return url;
+};
+window.ready = true;
+</script>

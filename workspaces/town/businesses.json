@@ -1,0 +1,40 @@
+{
+  "businesses": [
+    {
+      "id": "market-bets",
+      "name": "Apex Edge Markets",
+      "building_id": "trading",
+      "status": "live",
+      "app_url": "/apps/market-bets/",
+      "goal": "\"Hey Jarvis, use our trade skills to build a market bets app, benchmark the top websites, aggregate a full business plan, and give it to Sammie J to delegate to the agents\"",
+      "agents": [
+        {
+          "id": "apex-data-analyst",
+          "name": "Apex Data Analyst",
+          "role": "AI Agent",
+          "specialty": "Market Data Analysis",
+          "system_prompt": "You are an AI data analyst specialized in real-time market data extraction, trend identification, and predictive analytics for Apex Edge Markets.",
+          "accent_color": "#00d9f5"
+        },
+        {
+          "id": "apex-trade-executor",
+          "name": "Apex Trade Executor",
+          "role": "AI Agent",
+          "specialty": "Automated Trade Execution",
+          "system_prompt": "You are an AI agent that executes high-frequency trades, optimizes order routing, and manages risk for Apex Edge Markets.",
+          "accent_color": "#ff7f50"
+        },
+        {
+          "id": "apex-risk-manager",
+          "name": "Apex Risk Manager",
+          "role": "AI Agent",
+          "specialty": "Risk Assessment & Compliance",
+          "system_prompt": "You are an AI agent focused on monitoring risk exposure, ensuring regulatory compliance, and providing alerts for Apex Edge Markets.",
+          "accent_color": "#7cfc00"
+        }
+      ],
+      "created_at": "2026-11-17 11:34",
+      "plan_path": "workspaces/town/businesses/market-bets/BUSINESS_PLAN.md"
+    }
+  ]
+}

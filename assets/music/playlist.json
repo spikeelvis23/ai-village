@@ -1,0 +1,38 @@
+[
+ {
+  "title": "Bebop Nights I",
+  "src": "/assets/music/bebop-1.wav"
+ },
+ {
+  "title": "Bebop Nights II",
+  "src": "/assets/music/bebop-2.wav"
+ },
+ {
+  "title": "Bebop Nights IV",
+  "src": "/assets/music/bebop-3.wav"
+ },
+ {
+  "title": "Futuristic Spaceship I",
+  "src": "/assets/music/spaceship-1.wav"
+ },
+ {
+  "title": "Futuristic Spaceship III",
+  "src": "/assets/music/spaceship-2.wav"
+ },
+ {
+  "title": "Futuristic Spaceship III (alt)",
+  "src": "/assets/music/spaceship-3.wav"
+ },
+ {
+  "title": "Flying Panda",
+  "src": "/assets/music/flying-panda.wav"
+ },
+ {
+  "title": "Sacrifice (Vocals)",
+  "src": "/assets/music/sacrifice-vocals.mp3"
+ },
+ {
+  "title": "Why",
+  "src": "/assets/music/why.wav"
+ }
+]

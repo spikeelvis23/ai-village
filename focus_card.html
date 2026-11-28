@@ -1,0 +1,30 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="UTF-8"><title>Jarvis Focus Card</title>
+<style>
+  body { margin:0; padding:10px; background:#111114; color:#e8e1d5; font-family:ui-monospace,monospace; border:2px solid #00d9f5; height:100vh; box-sizing:border-box; display:flex; flex-direction:column; justify-content:space-between; }
+  body.drift { background:#2b111a; border-color:#e83fa8; }
+  .top { display:flex; justify-content:space-between; font-size:11px; color:#00d9f5; }
+  .time { font-size:28px; font-weight:700; color:#e2c27f; text-align:center; letter-spacing:2px; }
+  .row { display:flex; gap:5px; justify-content:center; }
+  button { min-height:32px; min-width:44px; padding:6px 10px; font-family:inherit; font-size:11px; font-weight:700; background:#25252b; color:#e8e1d5; border:1px solid #000; cursor:pointer; }
+  button:hover { background:#00d9f5; color:#111; }
+</style></head>
+<body>
+  <div class="top"><span id="st">IDLE</span><span id="dr">0 DRIFTS</span></div>
+  <div class="time" id="tm">00:00</div>
+  <div class="row"><button id="lb" onclick="lockTab()">LOCK THIS TAB</button><button onclick="cmd('pause')">PAUSE</button><button onclick="cmd('end')">END</button></div>
+<script>
+  const fmt = s => `${String(Math.floor(s/60)).padStart(2,'0')}:${String(s%60).padStart(2,'0')}`;
+  async function poll() {
+    try {
+      const s = (await (await fetch('/focus/state')).json()).state;
+      document.getElementById('tm').textContent = fmt(s.remaining_sec || 0);
+      document.getElementById('dr').textContent = `${s.drifts} DRIFTS`;
+      document.getElementById('st').textContent = !s.active ? 'IDLE' : s.deferred ? 'SETTLING…' : s.on_target ? 'ON TARGET' : 'DRIFTING';
+      document.body.classList.toggle('drift', s.active && !s.deferred && !s.on_target);
+    } catch(e){}
+  }
+  async function lockTab() { const b = document.getElementById('lb'); await fetch('/focus/retarget', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ from_card: true }) }); b.textContent='LOCKED'; setTimeout(()=>b.textContent='LOCK THIS TAB',1000); }
+  async function cmd(k) { await fetch('/focus/command', { method:'POST', headers:{'Content-Type':'application/json'}, body:JSON.stringify({ kind:k }) }); poll(); }
+  setInterval(poll, 1000); poll();
+</script></body></html>

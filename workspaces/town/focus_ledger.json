@@ -1,0 +1,12 @@
+[
+  {
+    "timestamp": "2026-11-13 14:56:24",
+    "planned_minutes": 30.0,
+    "active_minutes": 30.0,
+    "on_target_minutes": 29.2,
+    "drifts": 0,
+    "seconds_adrift": 0,
+    "percent": 97.5,
+    "completed": true
+  }
+]
